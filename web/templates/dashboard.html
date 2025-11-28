@@ -1,0 +1,427 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Quant Lab Journal</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        body { background-color: #0f172a; color: #e2e8f0; }
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: #1e293b; }
+        ::-webkit-scrollbar-thumb { background: #475569; border-radius: 3px; }
+        
+        .card-content ul { list-style-type: none; padding-left: 0; margin-top: 0.5rem; }
+        .card-content li { margin-bottom: 0.5rem; color: #cbd5e1; display: flex; align-items: flex-start; gap: 10px; line-height: 1.5; }
+        .card-content p { margin-bottom: 0.5rem; color: #94a3b8; font-size: 0.95rem; }
+        .card-content code { background: #1e293b; color: #f472b6; padding: 2px 4px; rounded: 4px; font-size: 0.85em; }
+        
+        /* Checkbox styling */
+        input[type="checkbox"] {
+            appearance: none;
+            background-color: #1e293b;
+            margin-top: 4px;
+            font: inherit;
+            color: currentColor;
+            width: 1.1em;
+            height: 1.1em;
+            border: 1px solid #475569;
+            border-radius: 0.25em;
+            display: grid;
+            place-content: center;
+            cursor: pointer;
+            flex-shrink: 0;
+        }
+        input[type="checkbox"]::before {
+            content: "";
+            width: 0.65em;
+            height: 0.65em;
+            transform: scale(0);
+            transition: 120ms transform ease-in-out;
+            box-shadow: inset 1em 1em #4ade80; /* Green check */
+            transform-origin: center;
+            clip-path: polygon(14% 44%, 0 65%, 50% 100%, 100% 16%, 80% 0%, 43% 62%);
+        }
+        input[type="checkbox"]:checked::before {
+            transform: scale(1);
+        }
+        input[type="checkbox"]:checked {
+            border-color: #4ade80;
+        }
+
+        /* Badges */
+        .badge { font-size: 0.65rem; font-weight: bold; padding: 1px 6px; rounded: 4px; letter-spacing: 0.05em; margin-top: 2px; flex-shrink: 0; }
+        .badge-dev { background: rgba(59, 130, 246, 0.15); color: #60a5fa; border: 1px solid rgba(59, 130, 246, 0.3); }
+        .badge-econ { background: rgba(16, 185, 129, 0.15); color: #34d399; border: 1px solid rgba(16, 185, 129, 0.3); }
+        .badge-math { background: rgba(236, 72, 153, 0.15); color: #f472b6; border: 1px solid rgba(236, 72, 153, 0.3); }
+        .badge-default { background: rgba(148, 163, 184, 0.15); color: #cbd5e1; border: 1px solid rgba(148, 163, 184, 0.3); }
+
+        #raw-content { display: none; }
+    </style>
+</head>
+<body class="flex h-screen overflow-hidden font-sans antialiased">
+
+    <!-- Sidebar -->
+    <aside class="w-64 bg-slate-900 border-r border-slate-800 flex flex-col shrink-0">
+        <div class="p-6 border-b border-slate-800">
+            <h1 class="text-xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-green-400 to-blue-500 flex items-center gap-2">
+                <i data-lucide="flask-conical" class="text-green-400"></i> Quant Lab
+            </h1>
+        </div>
+        <nav class="flex-1 overflow-y-auto p-3 space-y-1">
+            {% for log in logs %}
+            <a href="/log/{{ log.id }}" 
+               class="flex items-center px-3 py-2 text-sm rounded-md transition-all
+                      {% if current_log and current_log.id == log.id %}
+                        bg-slate-800 text-green-400 border-l-2 border-green-500
+                      {% else %}
+                        text-slate-400 hover:bg-slate-800 hover:text-white
+                      {% endif %}">
+                {{ log.title }}
+            </a>
+            {% endfor %}
+        </nav>
+    </aside>
+
+    <!-- Main Workspace -->
+    <main class="flex-1 flex flex-col relative min-w-0 bg-slate-950">
+        {% if current_log %}
+        
+        <!-- Header -->
+        <div class="border-b border-slate-800 bg-slate-900/50 p-6 pb-4">
+            <div id="header-area"></div>
+        </div>
+
+        <!-- Board -->
+        <div class="flex-1 overflow-y-auto p-6">
+            <div id="chains-wrapper" class="flex flex-col gap-8 mb-8">
+                <!-- Сюда генерятся ряды -->
+            </div>
+
+            <!-- Add Chain Button -->
+            <div class="flex justify-center mb-12">
+                <button onclick="addChain()" class="group flex items-center gap-2 px-4 py-2 bg-slate-800 hover:bg-slate-700 border border-slate-700 rounded-full text-slate-400 hover:text-white transition-all text-sm">
+                    <i data-lucide="plus-circle" class="w-4 h-4 group-hover:text-green-400"></i>
+                    <span>Добавить новую цель</span>
+                </button>
+            </div>
+
+            <!-- Results -->
+            <div class="border-t border-slate-800 pt-6">
+                <h3 class="text-lg font-bold text-slate-300 mb-4 flex items-center gap-2">
+                    <i data-lucide="flag" class="text-purple-400"></i> Итоги и Выводы
+                </h3>
+                <div id="results-area" class="grid grid-cols-1 gap-4"></div>
+
+                <!-- Input -->
+                <div class="mt-4 bg-slate-900 p-4 rounded-lg border border-slate-800 flex gap-3">
+                    <input type="text" id="note-input" 
+                           class="flex-1 bg-slate-950 border border-slate-700 rounded px-3 py-2 text-sm text-white focus:border-blue-500 outline-none"
+                           placeholder="Быстрая заметка в итоги..."
+                           onkeydown="if(event.key === 'Enter') submitNote()">
+                    <button onclick="submitNote()" class="bg-blue-600 hover:bg-blue-500 text-white px-4 py-2 rounded text-sm font-medium">
+                        <i data-lucide="send" class="w-4 h-4"></i>
+                    </button>
+                </div>
+            </div>
+            <div class="h-20"></div>
+        </div>
+
+        <div id="raw-content">
+            {{ current_log.html | safe }}
+        </div>
+
+        {% else %}
+        <div class="flex-1 flex flex-col items-center justify-center text-slate-600">
+            <i data-lucide="layout" class="w-16 h-16 mb-4 opacity-20"></i>
+            <p>Выберите лог для работы</p>
+        </div>
+        {% endif %}
+    </main>
+
+    <script>
+        lucide.createIcons();
+
+        document.addEventListener("DOMContentLoaded", () => {
+            if (document.getElementById('raw-content')) {
+                transformContent();
+            }
+        });
+
+        const COL_CONFIG = {
+            'цель': { title: 'Цель', color: 'border-yellow-500/50', bg: 'bg-yellow-500/5', icon: 'target', is_goal: true },
+            'что изучить': { title: 'Что изучить', color: 'border-blue-500/50', bg: 'bg-blue-500/5', icon: 'book-open' },
+            'как применить': { title: 'Как применить', color: 'border-purple-500/50', bg: 'bg-purple-500/5', icon: 'code' },
+            'ожидаемый выход': { title: 'Ожидаемый выход', color: 'border-green-500/50', bg: 'bg-green-500/5', icon: 'check-circle' }
+        };
+
+        let currentSlots = {}; 
+        let currentRow = null;
+
+        function createNewGridRow() {
+            const wrapper = document.getElementById('chains-wrapper');
+            
+            // Основной контейнер ряда (Sprint Container)
+            const row = document.createElement('div');
+            // Дефолтное состояние - "Красный" (не выполнено) -> СДЕЛАЛИ ЯРЧЕ (bg-red-900/20 border-red-500/40)
+            row.className = "grid grid-cols-4 gap-4 relative p-4 rounded-2xl border border-red-500/40 bg-red-900/20 transition-all duration-500 chain-row";
+            
+            // Визуальный коннектор
+            if (wrapper.children.length > 0) {
+                const connector = document.createElement('div');
+                connector.className = "absolute -top-10 left-12 w-0.5 h-10 bg-slate-800 z-0";
+                row.appendChild(connector);
+            }
+
+            const slots = {};
+            Object.keys(COL_CONFIG).forEach(key => {
+                const conf = COL_CONFIG[key];
+                const colDiv = document.createElement('div');
+                // Карточки делаем прозрачными, чтобы цвет ряда просвечивал, или слегка затемняем
+                colDiv.className = `rounded-xl border p-4 ${conf.color} bg-slate-950/40 backdrop-blur-sm flex flex-col h-full min-h-[160px] z-10`;
+                
+                // Добавляем маркер для колонки "Цель"
+                if(conf.is_goal) colDiv.classList.add('goal-column');
+
+                colDiv.innerHTML = `
+                    <h4 class="text-xs font-bold uppercase tracking-wider text-slate-400 mb-3 flex items-center gap-2">
+                        <i data-lucide="${conf.icon}" class="w-4 h-4"></i> ${conf.title}
+                    </h4>
+                    <div class="card-content flex-1 text-sm"></div>
+                `;
+                row.appendChild(colDiv);
+                slots[key] = colDiv.querySelector('.card-content');
+            });
+
+            wrapper.appendChild(row);
+            currentSlots = slots;
+            currentRow = row;
+            lucide.createIcons();
+        }
+
+        function formatListItem(li, columnKey) {
+            let html = li.innerHTML;
+            
+            // 1. Checkbox Logic
+            // Ищем [ ] или [x]
+            const uncheckedRegex = /\[\s*\]/i;
+            const checkedRegex = /\[\s*x\s*\]/i;
+            
+            let hasCheckbox = false;
+            let isChecked = false;
+            let cleanText = html;
+
+            if (checkedRegex.test(html)) {
+                hasCheckbox = true;
+                isChecked = true;
+                cleanText = html.replace(checkedRegex, '').trim();
+            } else if (uncheckedRegex.test(html)) {
+                hasCheckbox = true;
+                isChecked = false;
+                cleanText = html.replace(uncheckedRegex, '').trim();
+            }
+
+            // 2. Tags Logic ([DEV], [MATH]...)
+            const tagRegex = /\[(DEV|ECON|MATH|INFO)\]/i;
+            const match = cleanText.match(tagRegex);
+            let badgeHtml = '';
+
+            if (match) {
+                const tagType = match[1].toUpperCase();
+                let badgeClass = 'badge-default';
+                if (tagType === 'DEV') badgeClass = 'badge-dev';
+                if (tagType === 'ECON') badgeClass = 'badge-econ';
+                if (tagType === 'MATH') badgeClass = 'badge-math';
+                
+                badgeHtml = `<span class="badge ${badgeClass} mr-2">${tagType}</span>`;
+                cleanText = cleanText.replace(match[0], '').trim();
+            }
+
+            // 3. Render
+            if (hasCheckbox) {
+                li.innerHTML = `
+                    <input type="checkbox" ${isChecked ? 'checked' : ''} onchange="toggleTask(this, '${cleanText.replace(/'/g, "\\'")}')">
+                    <div class="flex-1">
+                        ${badgeHtml}
+                        <span class="${isChecked ? 'text-slate-500 line-through' : ''}">${cleanText}</span>
+                    </div>
+                `;
+            } else {
+                li.innerHTML = `
+                    <span class="text-slate-600 mt-1">•</span> 
+                    <div class="flex-1">
+                        ${badgeHtml}
+                        <span>${cleanText}</span>
+                    </div>
+                `;
+            }
+        }
+
+        async function toggleTask(checkbox, text) {
+            const pathParts = window.location.pathname.split('/');
+            const filename = pathParts[pathParts.length - 1];
+            
+            // Визуальное обновление текста (зачеркивание)
+            const span = checkbox.nextElementSibling.querySelector('span:last-child');
+            if(checkbox.checked) {
+                span.classList.add('text-slate-500', 'line-through');
+            } else {
+                span.classList.remove('text-slate-500', 'line-through');
+            }
+
+            // Проверяем статус ряда (зеленый/красный)
+            const row = checkbox.closest('.chain-row');
+            updateRowColor(row);
+
+            // API вызов
+            await fetch('/api/toggle_task', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({ 
+                    filename: filename, 
+                    text: text,
+                    checked: checkbox.checked 
+                })
+            });
+        }
+
+        function updateRowColor(row) {
+            // Ищем колонку "Цель" внутри этого ряда
+            const goalCol = row.querySelector('.goal-column');
+            if (!goalCol) return;
+
+            const checkboxes = goalCol.querySelectorAll('input[type="checkbox"]');
+            
+            // Если галочек нет вообще - считаем невыполненным
+            if (checkboxes.length === 0) {
+                setRowStatus(row, false);
+                return;
+            }
+
+            // Проверяем все ли нажаты
+            let allChecked = true;
+            checkboxes.forEach(cb => {
+                if (!cb.checked) allChecked = false;
+            });
+
+            setRowStatus(row, allChecked);
+        }
+
+        function setRowStatus(row, isComplete) {
+            if (isComplete) {
+                // Зеленый (Выполнено) -> СДЕЛАЛИ ЯРЧЕ
+                row.classList.remove('border-red-500/40', 'bg-red-900/20');
+                row.classList.add('border-green-500/50', 'bg-green-900/30');
+            } else {
+                // Красный (В процессе) -> СДЕЛАЛИ ЯРЧЕ
+                row.classList.remove('border-green-500/50', 'bg-green-900/30');
+                row.classList.add('border-red-500/40', 'bg-red-900/20');
+            }
+        }
+
+        function transformContent() {
+            const raw = document.getElementById('raw-content');
+            const headerArea = document.getElementById('header-area');
+            const resultsArea = document.getElementById('results-area');
+
+            createNewGridRow(); 
+
+            const children = Array.from(raw.children);
+            let currentSection = 'header';
+            
+            children.forEach(el => {
+                if (el.tagName === 'H1') {
+                    el.className = "text-3xl font-bold text-white mb-2";
+                    headerArea.appendChild(el);
+                    return;
+                }
+
+                if (el.tagName === 'H2') {
+                    const textRaw = el.innerText.toLowerCase().trim();
+                    let matchedKey = null;
+                    
+                    for (const key in COL_CONFIG) {
+                        if (textRaw.includes(key)) matchedKey = key;
+                    }
+
+                    if (matchedKey) {
+                        if (matchedKey === 'цель' && currentSlots['цель'].hasChildNodes()) {
+                            // Перед созданием нового ряда проверим цвет старого
+                            updateRowColor(currentRow);
+                            createNewGridRow();
+                        }
+                        currentSection = matchedKey;
+                        return; 
+                    } 
+                    
+                    if (textRaw.includes('итоги')) { currentSection = 'results'; return; }
+                    if (textRaw.includes('задача')) { currentSection = 'header'; return; }
+                }
+
+                if (currentSection === 'header') {
+                    el.className = "text-slate-400 leading-relaxed max-w-4xl";
+                    headerArea.appendChild(el);
+                } 
+                else if (currentSection === 'results') {
+                    const card = document.createElement('div');
+                    card.className = "bg-slate-900 border border-slate-800 p-4 rounded-lg card-content";
+                    if (el.tagName === 'UL') {
+                        Array.from(el.children).forEach(li => formatListItem(li, 'results'));
+                    }
+                    card.appendChild(el);
+                    resultsArea.appendChild(card);
+                } 
+                else if (currentSlots[currentSection]) {
+                    if (el.tagName === 'UL') {
+                        Array.from(el.children).forEach(li => formatListItem(li, currentSection));
+                    }
+                    currentSlots[currentSection].appendChild(el);
+                }
+            });
+            
+            // Проверяем цвет последнего ряда после парсинга
+            if(currentRow) updateRowColor(currentRow);
+        }
+
+        async function submitNote() {
+            const input = document.getElementById('note-input');
+            const text = input.value.trim();
+            if (!text) return;
+            await apiAppend(text);
+            window.location.reload();
+        }
+
+        async function addChain() {
+            const template = `
+## Цель
+* [ ] Новая цель спринта...
+
+## Что изучить
+* [ ] [DEV] ...
+* [ ] [ECON] ...
+
+## Как применить
+* [ ] ...
+
+## Ожидаемый выход
+* [ ] ...
+`;
+            if(confirm("Добавить новый спринт?")) {
+                await apiAppend(template);
+                window.location.reload();
+            }
+        }
+
+        async function apiAppend(text) {
+            const pathParts = window.location.pathname.split('/');
+            const filename = pathParts[pathParts.length - 1];
+            await fetch('/api/append_log', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({ filename: filename, text: text })
+            });
+        }
+    </script>
+</body>
+</html>

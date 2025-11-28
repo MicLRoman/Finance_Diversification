@@ -1,0 +1,61 @@
+[
+    {
+        "name": "Сбер Управляй",
+        "instrument_type": "Вклад",
+        "currency": "RUB",
+        "is_taxable": true,
+        "interest_rate": 14.5,
+        "term_days": 180,
+        "min_amount": 30000.0,
+        "payout_freq": "Ежемесячно",
+        "capitalization": true,
+        "is_refillable": true,
+        "is_withdrawable": true,
+        "early_termination_rate": 0.01,
+        "one_time_promo": false,
+        "max_amount": null,
+        "type_class": "Deposit"
+    },
+    {
+        "name": "Альфа Приветственный (Promo)",
+        "instrument_type": "Вклад",
+        "currency": "RUB",
+        "is_taxable": true,
+        "interest_rate": 19.5,
+        "term_days": 90,
+        "min_amount": 10000.0,
+        "payout_freq": "В конце срока",
+        "capitalization": false,
+        "is_refillable": false,
+        "is_withdrawable": false,
+        "early_termination_rate": 0.01,
+        "one_time_promo": true,
+        "max_amount": 1500000.0,
+        "type_class": "Deposit"
+    },
+    {
+        "name": "ОФЗ 26230",
+        "instrument_type": "Облигация",
+        "currency": "RUB",
+        "is_taxable": true,
+        "current_price_percent": 86.4,
+        "nominal_value": 1000.0,
+        "coupon_value": 38.39,
+        "coupon_freq": 2,
+        "maturity_date": "2039-03-16",
+        "accumulated_coupon": 12.5,
+        "type_class": "Bond"
+    },
+    {
+        "name": "Т-Банк Накопительный",
+        "instrument_type": "Накопительный счет",
+        "currency": "RUB",
+        "is_taxable": true,
+        "interest_rate": 10.0,
+        "payout_freq": "Ежемесячно",
+        "capitalization": true,
+        "one_time_promo": false,
+        "max_amount": null,
+        "type_class": "SavingsAccount"
+    }
+]
